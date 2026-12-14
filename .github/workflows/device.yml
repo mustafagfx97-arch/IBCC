@@ -1,0 +1,38 @@
+name: Offline Android checks
+on:
+  push:
+    paths: ['app/**', 'qa/**', '.github/workflows/device.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  device:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    strategy:
+      fail-fast: false
+      matrix:
+        api: [35, 36]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build isolated instrumented copy
+        run: |
+          cp qa/Smoke.java app/src/main/java/org/personal/ibcclibrary/
+          sed -i 's@</manifest>@<instrumentation android:name=".Smoke" android:targetPackage="org.personal.ibcclibrary"/></manifest>@' app/src/main/AndroidManifest.xml
+          gradle :app:assembleDebug --no-daemon
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          arch: x86_64
+          target: google_apis
+          script: bash qa/run.sh
