@@ -2,6 +2,16 @@ plugins { id 'com.android.application' }
 android {
  namespace 'org.personal.ibcclibrary'
  compileSdk 35
- defaultConfig { applicationId 'org.personal.ibcclibrary'; minSdk 35; targetSdk 34; versionCode 3; versionName '0.3' }
+ defaultConfig { applicationId 'org.personal.ibcclibrary'; minSdk 26; targetSdk 35; versionCode 4; versionName '0.4' }
+ def key = file((System.getenv("RUNNER_TEMP") ?: ".") + "/signing.jks")
+ if (key.exists()) {
+   signingConfigs.debug {
+     storeFile key
+     storePassword System.getenv("STORE_PASSWORD")
+     keyAlias System.getenv("KEY_ALIAS")
+     keyPassword System.getenv("KEY_PASSWORD")
+   }
+ }
  compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
 }
+dependencies { testImplementation 'junit:junit:4.13.2'; testImplementation 'org.json:json:20240303' }

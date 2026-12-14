@@ -20,8 +20,18 @@ jobs:
       - uses: android-actions/setup-android@v3
         with:
           packages: 'platform-tools platforms;android-35 build-tools;35.0.0'
-      - run: sdkmanager --list_installed
-      - run: gradle :app:assembleDebug --no-daemon
+      - name: Restore private signing key when configured
+        env:
+          KEY: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$KEY" ]; then
+            echo "$KEY" | base64 -d > "$RUNNER_TEMP/signing.jks"
+          fi
+      - run: gradle testDebugUnitTest :app:assembleDebug --no-daemon
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
       - run: cp app/build/outputs/apk/debug/app-debug.apk CriticalCareLibrary.apk
       - uses: actions/upload-artifact@v4
         with:
@@ -32,4 +42,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           tag="build-${GITHUB_RUN_NUMBER}"
-          gh release create "$tag" CriticalCareLibrary.apk --target "$GITHUB_SHA" --title "Critical Care Library $tag" --notes "Unofficial personal PDF library. Android 15+. No bundled IBCC chapters. Debug-signed APK."
+          gh release create "$tag" CriticalCareLibrary.apk --target "$GITHUB_SHA" --title "Critical Care Library $tag" --notes "Unofficial preview for authorized imports. Zero IBCC chapters bundled. Debug signature unless a private key is configured."
+          gh release download "$tag" -p CriticalCareLibrary.apk -D verify
+          cmp CriticalCareLibrary.apk verify/CriticalCareLibrary.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs verify/CriticalCareLibrary.apk
