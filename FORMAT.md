@@ -1,0 +1,9 @@
+# Structured import contract (preview)
+This is an application-specific interchange format, not an EMCrit product. Use only original or authorized material. A producer supplies a single ZIP containing UTF-8 JSON and binary assets. Select Import authorized ZIP and choose chapters in the change list. Keep original archives separately.
+
+* manifest.json contains an object with a chapters array. Each entry has unique stable id, title, specialty, author, https url, published and revision strings and sha256 (lowercase hex of the exact chapter file). Use the specialty spelling shown in the app. Unknown dates should remain unknown.
+* Each chapter file is named ID.json with an ordered nonempty array. Each block has stable id and type. IDs use 1–100 ASCII letters, digits, underscores or hyphens. Never reuse IDs for different material. Updates use the same chapter ID and URL.
+* Types heading, text, warning, reference, algorithm and image require nonempty text. Supply each heading before its passages. Images require descriptive caption text plus asset containing the lowercase SHA-256 of the image bytes. Place original Android-decodable image bytes at images/HASH without an extension. Put ordered citations in reference blocks.
+* A table has rows, an array of nonempty arrays of strings. Preserve numbers, punctuation, spacing and units as strings. No merged cells. Supply complex tables as authorized original figures with accessible text when needed.
+* Optional links are arrays of objects with label and href. Use #block, chapter, chapter#block or absolute HTTPS addresses. Verify all destinations before distributing the package. The app cannot authenticate a publisher or infer missing source data.
+* Limits include 3000 chapters per manifest, files of up to 8 MB per JSON and 24 MB per image, archive below 1.5 GB. These are parser limits, not tested device capacity.
